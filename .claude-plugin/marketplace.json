@@ -14,7 +14,10 @@
     },
     {
       "name": "adlc",
-      "source": "./plugins/adlc",
+      "source": {
+        "source": "github",
+        "repo": "RohanSRamnani/adlc-plugin"
+      },
       "description": "Agentic Development Life Cycle: planning interview, parallel agents in worktrees, PR review."
     }
   ]

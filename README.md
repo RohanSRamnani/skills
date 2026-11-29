@@ -10,7 +10,7 @@ My Claude Code skills, grouped into plugins.
 | Plugin | Skills |
 |---|---|
 | `fun` | [lg-tv-home](plugins/fun/skills/lg-tv-home/SKILL.md): a custom LG TV home screen and phone remote |
-| `adlc` | [planning to merged PR with parallel agents](plugins/adlc/README.md) |
+| `adlc` | [planning to merged PR with parallel agents](https://github.com/RohanSRamnani/adlc-plugin) (lives in its own repo) |
 
 ## In progress
 
