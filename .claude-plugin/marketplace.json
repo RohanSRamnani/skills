@@ -1,0 +1,21 @@
+{
+  "name": "rohan-skills",
+  "owner": {
+    "name": "RohanSRamnani"
+  },
+  "metadata": {
+    "description": "Rohan's Claude Code skills: fun side projects, design and coding workflows."
+  },
+  "plugins": [
+    {
+      "name": "fun",
+      "source": "./plugins/fun",
+      "description": "Side projects that make everyday things nicer: a custom LG TV home screen and phone remote."
+    },
+    {
+      "name": "adlc",
+      "source": "./plugins/adlc",
+      "description": "Agentic Development Life Cycle: planning interview, parallel agents in worktrees, PR review."
+    }
+  ]
+}

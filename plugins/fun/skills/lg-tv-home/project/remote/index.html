@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV remote</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+/* The phone remote. Same look as the TV page (app/style.css): the warm room, clear glass, and one bright lens.
+   Here the lens is the thing under your thumb: it follows it, and springs back when you let go. */
+@font-face { font-family: "Instrument Serif"; font-weight: 400; src: url(fonts/instrument-serif-400.woff2) format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 100 900; src: url(fonts/geist-100-900.woff2) format("woff2"); }
+
+:root {
+  --shade: 26, 14, 10; --tint: 238, 190, 170; --lens: 252, 246, 243; --c1: 234, 101, 32; --c2: 171, 132, 33; --c3: 76, 37, 21;   /* the script sets these */
+  --ink: #fff; --ink-2: rgba(255, 255, 255, 0.68); --lens-ink: #0b0b0d;
+  --u: calc(min(100vw, 460px) / 390);   /* one design pixel: the page is drawn for a phone 390 wide */
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; overflow: hidden;
+  background: linear-gradient(0deg, rgba(var(--shade), 0.62) 0%, rgba(var(--shade), 0.28) 26%, rgba(var(--shade), 0) 58%),
+    radial-gradient(110% 42% at -12% 104%, rgba(var(--c1), 0.5), rgba(var(--c1), 0) 72%),
+    radial-gradient(150% 62% at 0% -6%, rgba(var(--c1), 0.95), rgba(var(--c1), 0.55) 35%, rgba(var(--c1), 0) 75%),
+    radial-gradient(125% 55% at 108% 42%, rgba(var(--c2), 0.85), rgba(var(--c2), 0.4) 40%, rgba(var(--c2), 0) 75%),
+    linear-gradient(165deg, rgb(var(--c3)), rgb(var(--shade))) rgb(var(--shade)); }
+body { position: fixed; top: 0; height: 100vh; height: 100dvh; left: 50%; width: min(100vw, 460px); transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 18px);
+  font-family: "Geist", -apple-system, Arial, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+body > * { flex: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* clear glass, as on the TV */
+.glass { background: linear-gradient(180deg, rgba(var(--tint), 0.18), rgba(var(--tint), 0.07) 55%, rgba(var(--tint), 0.11));
+  -webkit-backdrop-filter: blur(26px) saturate(1.9) brightness(0.78); backdrop-filter: blur(26px) saturate(1.9) brightness(0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 1.5px 2px 1px -1px rgba(255, 255, 255, 0.75), inset -1.5px -2px 1px -1px rgba(255, 255, 255, 0.3),
+    inset 0 0 30px rgba(255, 255, 255, 0.06), 0 24px 50px -26px rgba(0, 0, 0, 0.65); }
+/* the lens: bright glass, ink on it. Whatever you are pressing turns into it. */
+.key { transition: transform 0.12s ease-out, background-color 0.12s, color 0.12s; }
+.key.on, body.off #power { color: var(--lens-ink); background: rgba(var(--lens), 0.92); transform: scale(0.96);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 1.5px 2px 1px -1px #fff, 0 14px 30px -14px rgba(0, 0, 0, 0.6); }
+body.off #power { transform: none; }
+body.off #dock, body.off #pad, body.off .row { opacity: 0.45; }
+body.typing #pad, body.typing .row { opacity: 0; }   /* the keyboard covers most of them: the rest steps aside */
+#dock, #pad, .row { transition: opacity 0.3s; }
+
+header { display: flex; align-items: flex-start; justify-content: space-between; padding: 2px 4px 0 6px; }
+h1 { font: 400 38px/40px "Instrument Serif", Georgia, serif; letter-spacing: -0.01em; }
+#say { margin-top: 3px; min-height: 20px; font: 500 15px/20px "Geist", Arial, sans-serif; color: var(--ink-2); }
+#power, #gear { flex: none; width: 50px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; }
+#gear { display: none; margin-left: auto; margin-right: 10px; } body.more #gear { display: flex; }
+h1 { white-space: nowrap; }
+/* Customise: the TV home page's settings, changed here (the TV follows as you move a slider) */
+#custom { display: none; position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 18px); top: calc(env(safe-area-inset-top) + 92px); flex-direction: column; gap: 12px; }
+body.custom #custom { display: flex; }
+body.custom #dock, body.custom #pad, body.custom > .row { visibility: hidden; }
+#sets { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; border-radius: 30px; padding: 6px 18px; }
+#sets > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font: 500 16px/1.2 "Geist", Arial, sans-serif; }
+#sets > div:last-child { border: 0; flex-wrap: wrap; }
+#sets label { flex: none; color: var(--ink-2); }
+#sets input[type=range] { flex: 1; min-width: 0; height: 30px; -webkit-appearance: none; appearance: none; background: none; touch-action: pan-x; }
+#sets input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+#sets input.hue::-webkit-slider-runnable-track { background: linear-gradient(90deg, hsl(0, 80%, 55%), hsl(60, 80%, 55%), hsl(120, 80%, 55%), hsl(180, 80%, 55%), hsl(240, 80%, 55%), hsl(300, 80%, 55%), hsl(360, 80%, 55%)); }
+#sets input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 13px; background: rgb(var(--lens)); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); }
+#set-note { flex: 1; min-width: 0; text-align: right; font: inherit; color: var(--ink); background: none; border: 0; outline: 0; -webkit-user-select: text; user-select: text; }
+#sets input[type=time] { font: inherit; color: var(--ink); background: rgba(255, 255, 255, 0.1); border: 0; border-radius: 12px; padding: 8px 10px; -webkit-user-select: text; user-select: text; color-scheme: dark; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.seg button { padding: 9px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); font: 500 15px/1 "Geist", Arial, sans-serif; }
+.seg button.on { background: rgba(var(--lens), 0.92); color: var(--lens-ink); }
+
+/* the nine apps: white marks at rest, real colours in the lens when one is opening */
+#dock { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 6px; border-radius: 30px; }
+.app { height: calc(var(--u) * 54); border-radius: calc(var(--u) * 26); display: flex; align-items: center; justify-content: center; }
+.app img { display: block; pointer-events: none; }
+.app .w { filter: brightness(0) invert(1); }
+.app .c, .app.on .w { display: none; }
+.app.on .c { display: block; }
+
+/* the pad: slide on it, or tap an edge, for the arrows; tap the lens for OK */
+#pad { position: relative; flex: 0 1 auto; margin-top: auto; height: calc(min(100vw, 460px) - 32px); min-height: 170px; border-radius: 46px; touch-action: none; overflow: hidden; }
+#pad svg { position: absolute; width: 22px; height: 22px; margin: -11px; color: var(--ink-2); opacity: 0.6; pointer-events: none; }
+#pad .UP { left: 50%; top: 30px; } #pad .DOWN { left: 50%; bottom: 30px; margin-bottom: -11px; top: auto; transform: rotate(180deg); }
+#pad .LEFT { top: 50%; left: 30px; transform: rotate(-90deg); } #pad .RIGHT { top: 50%; right: 30px; left: auto; margin-right: -11px; transform: rotate(90deg); }
+#lens { position: absolute; left: 50%; top: 50%; width: 108px; height: 108px; margin: -54px; border-radius: 54px; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; color: var(--lens-ink); font: 600 21px/1 "Geist", Arial, sans-serif; letter-spacing: 0.02em;
+  background: rgba(var(--lens), 0.72); -webkit-backdrop-filter: blur(22px) saturate(2) brightness(1.15); backdrop-filter: blur(22px) saturate(2) brightness(1.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 1.5px 2px 1px -1px #fff, inset -1.5px -2px 1px -1px rgba(255, 255, 255, 0.8),
+    inset 0 -10px 14px -10px rgba(255, 255, 255, 0.6), inset 3px 0 6px -3px rgba(110, 190, 255, 0.35), inset -3px 0 6px -3px rgba(255, 160, 90, 0.3),
+    0 22px 40px -16px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.35, 1), background-color 0.2s; }
+#lens span { transition: opacity 0.15s; }
+#pad.held #lens { transition: transform 0.07s linear, background-color 0.2s; background: rgba(var(--lens), 0.5); }
+#pad.held #lens span { opacity: 0; }
+
+.row { display: flex; gap: 12px; }
+.pill { flex: 1; height: 56px; border-radius: 28px; font: 500 18px/1 "Geist", Arial, sans-serif; }
+/* typing and talking: only where the relay can do them (the phone app; it says so in /state) */
+.round { display: none; flex: none; width: 56px; height: 56px; border-radius: 28px; align-items: center; justify-content: center; }
+body.more .round { display: flex; }
+#type { display: none; height: 56px; border-radius: 28px; padding: 0 24px; }
+body.typing #type { display: flex; }
+#text { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); caret-color: rgb(var(--lens));
+  font: 500 18px/1 "Geist", Arial, sans-serif; -webkit-user-select: text; user-select: text; }   /* 16 px or more, or the iPhone zooms in on it */
+#text::placeholder, #words::placeholder { color: var(--ink-2); }
+#say-note { display: flex; flex: none; height: 52px; border-radius: 26px; padding: 0 22px; }
+#words { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); caret-color: rgb(var(--lens)); font: 500 17px/1 "Geist", Arial, sans-serif; -webkit-user-select: text; user-select: text; }
+/* the sketch pad: a sheet of paper over the pad and the rows; the TV's notepad draws what is drawn here */
+#sketch { display: none; position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 18px); top: calc(env(safe-area-inset-top) + 92px); flex-direction: column; gap: 12px; }
+body.sketch #sketch { display: flex; }
+body.sketch #dock, body.sketch #pad, body.sketch > .row { visibility: hidden; }
+#paper { flex: 1; min-height: 0; width: 100%; border-radius: 34px; background: rgb(var(--lens)); touch-action: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 24px 50px -22px rgba(0, 0, 0, 0.6); }
+#vol { height: 64px; border-radius: 32px; padding: 6px; gap: 0; }
+#vol .key { flex: 1; border-radius: 26px; display: flex; align-items: center; justify-content: center; }
+
+/* Laid out for the thumb (28 Nov). What is pressed most sits lowest and is biggest: the pad, then Back and Home, then volume.
+   What is pressed now and then goes up top and gets small: the apps are one strip you slide sideways, the three tools a slim row. */
+h1 { font-size: 30px; line-height: 34px; }
+#dock { display: flex; overflow-x: auto; touch-action: pan-x; padding: 5px; border-radius: 26px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#dock::-webkit-scrollbar { display: none; }
+.app { flex: none; width: calc(var(--u) * 100); height: calc(var(--u) * 46); border-radius: calc(var(--u) * 21); }
+#tools { display: none; gap: 10px; } body.more #tools { display: flex; }
+#tools .round { flex: 1; width: auto; height: 46px; border-radius: 23px; }
+#pad { min-height: 240px; height: auto; flex: 1 1 auto; margin-top: 0; border-radius: 44px; }
+body > .row .pill { height: 66px; border-radius: 33px; font-size: 20px; }
+#vol { height: 68px; border-radius: 34px; }
+#vol svg { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { #lens, .key { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>This is the remote.</h1><p id="say" aria-live="polite"></p></div>
+  <button id="gear" class="glass key" aria-label="Customise the TV's home page"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  <button id="power" class="glass key" aria-label="Power"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg></button>
+</header>
+<form id="type" class="glass" autocomplete="off"><input id="text" type="text" enterkeyhint="send" autocapitalize="off" spellcheck="false" placeholder="Type or dictate for the TV" aria-label="Words for the TV"></form>
+<nav id="dock" class="glass" aria-label="Apps"></nav>
+<div id="tools" class="row">
+  <button id="keys" class="glass round key" aria-label="Type on the TV"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M6.5 14h.01M17.5 14h.01M10 14h4"/></svg></button>
+  <button id="draw" class="glass round key" aria-label="Draw on the TV"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z"/><path d="M14.5 6l3 3"/></svg></button>
+  <button id="mic" class="glass round key" aria-label="Talk to the TV"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+</div>
+<main id="pad" class="glass" aria-label="Arrows and OK">
+  <svg class="UP" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><svg class="DOWN" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+  <svg class="LEFT" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><svg class="RIGHT" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+  <div id="lens"><span>OK</span></div>
+</main>
+<div class="row">
+  <button class="glass pill key" data-k="BACK">Back</button>
+  <button class="glass pill key" data-k="HOME">Home</button>
+</div>
+<section id="custom" aria-label="Customise the TV's home page">
+  <div id="sets" class="glass">
+    <div><label>Look</label><span class="seg" data-set="mode"><button data-v="auto">Auto</button><button data-v="day">Day</button><button data-v="night">Night</button></span></div>
+    <div><label>Day colour</label><input class="hue" type="range" min="0" max="359" data-set="day.h"></div>
+    <div><label>Day strength</label><input type="range" min="0" max="100" data-set="day.s"></div>
+    <div><label>Night colour</label><input class="hue" type="range" min="0" max="359" data-set="night.h"></div>
+    <div><label>Night strength</label><input type="range" min="0" max="100" data-set="night.s"></div>
+    <div><label>Day starts</label><input type="time" data-set="dayAt"></div>
+    <div><label>Night starts</label><input type="time" data-set="nightAt"></div>
+    <div><label>Line under Welcome</label><input type="text" id="set-note" maxlength="80" enterkeyhint="done" placeholder="This is the TV."></div>
+    <div><label>Glass blur</label><span class="seg" data-set="blur"><button data-v="true">On</button><button data-v="false">Off</button></span></div>
+    <div><label>Apps on the TV</label><span class="seg" id="set-apps"></span></div>
+  </div>
+  <div class="row"><button id="set-reset" class="glass pill key">Defaults</button><button id="set-done" class="glass pill key">Done</button></div>
+</section>
+<section id="sketch" aria-label="Sketch pad">
+  <form id="say-note" class="glass" autocomplete="off"><input id="words" type="text" maxlength="140" enterkeyhint="done" placeholder="Type or dictate a note" aria-label="A note in words"></form>
+  <canvas id="paper"></canvas>
+  <div class="row"><button id="undo" class="glass pill key">Undo</button><button id="wipe" class="glass pill key">Clear</button><button id="done" class="glass pill key">Done</button></div>
+</section>
+<div id="vol" class="row glass">
+  <button class="key" data-k="VOLUMEDOWN" data-hold aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  <button class="key" data-k="MUTE" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="key" data-k="VOLUMEUP" data-hold aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+</div>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); }, body = document.body, say = $("#say"), sayT, q = Promise.resolve();
+
+  // The room's colours: the TV page's own recipe (apply() in app/app.js) with its default day and night.
+  // ponytail: the colours here are the defaults; the TV keeps its own (Customise on this page sends new ones), so the phone may differ until the first change.
+  function hsl(h, s, l) {
+    var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return f(0) + ", " + f(8) + ", " + f(4);
+  }
+  var now = new Date(), min = now.getHours() * 60 + now.getMinutes(), night = !(420 <= min && min < 1140) || /night/.test(location.search),
+    c = night ? {h: 18, s: 0.75} : {h: 30, s: 0.6}, css = document.documentElement.style;
+  if (/day/.test(location.search)) { night = false; c = {h: 30, s: 0.6}; }
+  css.setProperty("--shade", hsl(c.h, 0.6 * c.s, 0.07)); css.setProperty("--tint", hsl(c.h, 0.9 * c.s, 0.8)); css.setProperty("--lens", hsl(c.h, 0.8 * c.s, 0.97));
+  css.setProperty("--c1", hsl(c.h, 0.45 + 0.5 * c.s, night ? 0.52 : 0.64)); css.setProperty("--c2", hsl((c.h + (night ? 25 : 335)) % 360, 0.3 + 0.5 * c.s, night ? 0.4 : 0.56));
+  css.setProperty("--c3", hsl(c.h, 0.12 + 0.6 * c.s, night ? 0.19 : 0.36));
+
+  function tell(text, ms) { clearTimeout(sayT); say.textContent = text; if (ms) sayT = setTimeout(function () { say.textContent = body.classList.contains("off") ? "The TV is off." : ""; }, ms); }
+  function state(on) { body.classList.toggle("off", !on); if (!on) tell("The TV is off."); else if (say.textContent === "The TV is off.") tell(""); }
+  function check() { fetch("/state").then(function (r) { return r.json(); }).then(function (j) { body.classList.toggle("more", !!j.more); state(j.on); }, function () { tell("Can't reach the TV."); }); }
+  function send(path, wait, words) {   // one at a time, in the order pressed. Older phones have no AbortSignal.timeout; they just wait.
+    return q = q.then(function () { return fetch(path, {method: "POST", headers: {"x-remote": "1"}, body: words, signal: AbortSignal.timeout ? AbortSignal.timeout(wait || 6000) : undefined}); })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { state(j.on); if (j.error && j.on) tell("The TV said no.", 2500); return j; }, function () { tell("Can't reach the TV.", 4000); return {}; });
+  }
+  function press(k) { if (body.classList.contains("off")) check(); else send("/k/" + k); }   // off: look again instead, it may be back on
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); });   // no pinch zoom on iPhone
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  check();
+  // while it says off, keep looking quietly: the TV may come back by itself (its own remote), or the phone was only just let onto the home network
+  setInterval(function () {
+    if (body.classList.contains("off") && !document.hidden) fetch("/state").then(function (r) { return r.json(); }).then(function (j) { if (j.on) state(true); }, function () {});
+  }, 3000);
+
+  // plain keys; the volume ones repeat while held
+  [].forEach.call(document.querySelectorAll("[data-k]"), function (b) {
+    var t, up = function () { b.classList.remove("on"); clearTimeout(t); };
+    b.addEventListener("pointerdown", function () {
+      b.classList.add("on"); press(b.dataset.k);
+      if (b.hasAttribute("data-hold")) t = setTimeout(function again() { press(b.dataset.k); t = setTimeout(again, 110); }, 400);
+    });
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
+  });
+
+  function power(on) {   // says which way: if this page is behind the TV (shows off, the TV is on), a tap must not do the opposite
+    tell(on ? "Turning on…" : "Turning off…");
+    send("/power/" + (on ? "on" : "off"), 60000).then(function (j) { if (on && j.on === false) tell("It didn't wake up.", 4000); else if (j.on !== undefined) tell(j.on ? "" : "The TV is off."); });
+  }
+  $("#power").addEventListener("click", function () { power(body.classList.contains("off")); });
+
+  // the apps: file name, name, height of the mark (the TV page's heights, scaled), 1 = its white version is a separate file
+  [["netflix", "Netflix", 19], ["espn", "ESPN", 17], ["youtube", "YouTube", 21, 1], ["prime", "Prime Video", 22], ["peacock", "Peacock", 19], ["hulu", "Hulu", 19],
+    ["hbomax", "HBO Max", 26], ["disney", "Disney+", 29], ["appletv", "Apple TV", 20]].forEach(function (a) {
+    var b = document.createElement("button"), h = "height:calc(var(--u) * " + Math.round(a[2] * 1.08) + ")";   // a little bigger than drawn (28 Nov)
+    b.className = "app key"; b.setAttribute("aria-label", a[1]); b.id = "app-" + a[0];
+    b.innerHTML = '<img class="w" alt="" style="' + h + '" src="' + (a[3] ? "logos-mono/" : "logos/") + a[0] + '.svg"><img class="c" alt="" style="' + h + '" src="logos/' + a[0] + '.svg">';
+    b.addEventListener("click", function () {
+      b.classList.add("on"); tell((body.classList.contains("off") ? "Turning on, then " : "Opening ") + a[1] + "…");
+      send("/app/" + a[0], 60000).then(function (j) { b.classList.remove("on"); if (j.on && !j.error) tell(""); });
+    });
+    $("#dock").appendChild(b);
+  });
+
+  // the pad
+  var pad = $("#pad"), lens = $("#lens"), STEP = 46, OK = 66, p = null, holdT;
+  function zone(x, y) {   // where a tap landed: on the lens = OK, else the nearest edge
+    var dx = x - p.cx, dy = y - p.cy;
+    return dx * dx + dy * dy < OK * OK ? "ENTER" : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
+  }
+  function fire(k) {
+    press(k);
+    if (k === "ENTER") lens.animate([{transform: "scale(0.84)"}, {transform: "scale(1)"}], {duration: 300, easing: "cubic-bezier(0.2, 1.5, 0.4, 1)"});
+    else pad.querySelector("." + k).animate([{opacity: 1, color: "#fff"}, {opacity: 0.6}], {duration: 380});
+  }
+  function follow(e) {
+    lens.style.transform = "translate(" + Math.max(-p.hw, Math.min(p.hw, e.clientX - p.cx)) + "px, " + Math.max(-p.hh, Math.min(p.hh, e.clientY - p.cy)) + "px)";
+  }
+  pad.addEventListener("pointerdown", function (e) {
+    var r = pad.getBoundingClientRect(), z;
+    if (p) return;
+    pad.setPointerCapture(e.pointerId); pad.classList.add("held");
+    p = {id: e.pointerId, x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, hw: r.width / 2 - 50, hh: r.height / 2 - 50, used: false};
+    z = zone(e.clientX, e.clientY); follow(e);
+    if (Math.max(Math.abs(e.clientX - p.cx) / r.width, Math.abs(e.clientY - p.cy) / r.height) > 0.3) holdT = setTimeout(function again() { p.used = true; fire(z); holdT = setTimeout(again, 130); }, 420);   // holding out by an edge mark repeats, like a real remote; a thumb resting nearer the middle does nothing
+  });
+  pad.addEventListener("pointermove", function (e) {
+    var dx, dy, k;
+    if (!p || e.pointerId !== p.id) return;
+    follow(e);
+    if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) { clearTimeout(holdT); p.slid = true; }
+    for (;;) {   // one arrow for every STEP the thumb travels
+      dx = e.clientX - p.ax; dy = e.clientY - p.ay;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < STEP) break;
+      if (Math.abs(dx) > Math.abs(dy)) { k = dx > 0 ? "RIGHT" : "LEFT"; p.ax += dx > 0 ? STEP : -STEP; p.ay = e.clientY; }   // the other axis starts over, so a slanted slide doesn't leak into it
+      else { k = dy > 0 ? "DOWN" : "UP"; p.ay += dy > 0 ? STEP : -STEP; p.ax = e.clientX; }
+      p.used = true; fire(k);
+    }
+  });
+  function end(e) {
+    if (!p || e.pointerId !== p.id) return;
+    clearTimeout(holdT); pad.classList.remove("held"); lens.style.transform = "";
+    if (e.type === "pointerup" && !p.used && !p.slid) { var z = zone(p.x, p.y); p = null; fire(z); }
+    p = null;
+  }
+  pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end);
+
+  // Typing: the phone's own keyboard (its microphone key dictates). On Send the words go to the text box the TV is typing in,
+  // or become a search in the app that is open. ponytail: nothing shows on the TV until Send; mirror each letter if that ever matters.
+  var text = $("#text");
+  function type(words, app) {
+    tell("Sending…");
+    send("/text" + (app ? "/" + app : ""), 15000, words).then(function (j) {
+      if (j.went) tell(j.went === "box" ? "Typed." : "Searching " + $("#app-" + j.went).getAttribute("aria-label") + "…", 2500);
+      else if (j.error === "nothing to type into") tell("Open a search box on the TV first.", 5000);
+    });
+  }
+  $("#keys").addEventListener("click", function () { body.classList.add("typing"); $("#keys").classList.add("on"); text.focus(); });   // focus inside the tap, or the iPhone keeps its keyboard down
+  text.addEventListener("blur", function () { body.classList.remove("typing"); $("#keys").classList.remove("on"); text.value = ""; });
+  document.addEventListener("pointerdown", function (e) { if (body.classList.contains("typing") && !e.target.closest("#type")) text.blur(); if (document.activeElement === words && !e.target.closest("#say-note")) words.blur(); }, true);   // a tap anywhere else: never mind
+  $("#type").addEventListener("submit", function (e) { var words = text.value.trim(); e.preventDefault(); text.blur(); if (words) type(words); });
+
+  // What a spoken sentence means: {app}, {power}, {keys}, or {text, app} = words for the TV (app only if he named it).
+  // Stands alone, so remote/serve.mjs --check can try it.
+  function understand(said) {
+    var APPS = {netflix: "netflix", espn: "espn", youtube: "youtube", "you tube": "youtube", prime: "prime", "prime video": "prime", "amazon prime": "prime", amazon: "prime",
+        peacock: "peacock", hulu: "hulu", hbo: "hbomax", "hbo max": "hbomax", max: "hbomax", disney: "disney", "disney plus": "disney", "apple tv": "appletv", apple: "appletv"},
+      KEYS = {"volume up": "VOLUMEUP", louder: "VOLUMEUP", "turn it up": "VOLUMEUP", "turn up the volume": "VOLUMEUP", "turn the volume up": "VOLUMEUP",
+        "volume down": "VOLUMEDOWN", quieter: "VOLUMEDOWN", "turn it down": "VOLUMEDOWN", "turn down the volume": "VOLUMEDOWN", "turn the volume down": "VOLUMEDOWN",
+        mute: "MUTE", unmute: "MUTE", "mute it": "MUTE", "mute the tv": "MUTE", pause: "PAUSE", "pause it": "PAUSE", play: "PLAY", resume: "PLAY", "keep playing": "PLAY",
+        home: "HOME", "go home": "HOME", back: "BACK", "go back": "BACK", ok: "ENTER", okay: "ENTER", select: "ENTER", enter: "ENTER", up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT"},
+      words = said.trim().replace(/[.!?]+$/, ""), t = words.toLowerCase().replace(/\+/g, " plus").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(), m, app;
+    if ((m = /^(?:turn|switch|shut|power) (?:the |my )?(?:tv|television|it) (on|off)$/.exec(t) || /^(?:turn|switch|shut|power) (on|off)(?: the| my)?(?: tv| television| it)?$/.exec(t) || /^(?:the )?(?:tv|television) (on|off)$/.exec(t))) return {power: m[1]};
+    if (/^(?:shut|power) down(?: the| my)?(?: tv| television)?$/.test(t)) return {power: "off"};
+    if ((m = /^(?:open|launch|start|go to|put on|switch to|watch|play)(?: up)?(?: the)? (.+?)(?: app)?(?: on (?:the |my )?tv)?$/.exec(t)) && APPS[m[1]]) return {app: APPS[m[1]]};
+    if (KEYS[t]) return {keys: /^VOLUME/.test(KEYS[t]) ? [KEYS[t], KEYS[t], KEYS[t]] : [KEYS[t]]};   // one "volume up" is three steps: one is hard to hear
+    if ((m = /^(?:search|look up|type)(?: (?:on |in )?(youtube|you tube))?(?: for)? (.+)$/i.exec(words))) {
+      app = m[1] ? "youtube" : undefined; words = m[2];
+      if ((m = /^(.+?) (?:on|in) (?:youtube|you tube)$/i.exec(words))) { app = "youtube"; words = m[1]; }
+    }
+    return app ? {text: words, app: app} : {text: words};
+  }
+  function obey(a) {
+    if (a.app && !a.text) return $("#app-" + a.app).click();   // the same as a tap on its logo
+    if (a.power) return power(a.power === "on");
+    if (a.keys) return a.keys.forEach(function (k) { if (/^(UP|DOWN|LEFT|RIGHT|ENTER)$/.test(k)) fire(k); else press(k); });
+    type(a.text, a.app);
+  }
+  // The sketch pad: draw or type here, and the note on the TV's home page shows the same (ios/Remote/Pad.swift passes it on,
+  // app/app.js "The note lives on the home page" shows it). The phone is the note's keeper: it remembers the strokes and the words,
+  // shows them again when the pad opens, and sends the whole note afresh each time (and after Undo), so the TV can't drift from it.
+  var paper = $("#paper"), ink = paper.getContext("2d"), words = $("#words"), strokes = [], cur = null, sentUpTo = 0, drawT = 0, noteWords = "";
+  try { var kept = JSON.parse(localStorage.getItem("note")); if (kept && kept.s) { strokes = kept.s; noteWords = kept.t || ""; } } catch (e) {}
+  function keep() { try { localStorage.setItem("note", JSON.stringify({s: strokes, t: noteWords})); } catch (e) {} }
+  function post(path, o) { return fetch(path, {method: "POST", headers: {"x-remote": "1"}, body: o ? JSON.stringify(o) : undefined}).then(null, function () {}); }
+  function at(e) { var r = paper.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1e4) / 1e4, Math.round((e.clientY - r.top) / r.height * 1e4) / 1e4]; }
+  function seg(p, q) { var r = paper.getBoundingClientRect(); ink.beginPath(); ink.moveTo(p[0] * r.width, p[1] * r.height); ink.lineTo(q[0] * r.width + (p === q ? 0.1 : 0), q[1] * r.height); ink.stroke(); }
+  function redraw() { var i, j; ink.clearRect(0, 0, paper.width, paper.height); for (i = 0; i < strokes.length; i++) { seg(strokes[i][0], strokes[i][0]); for (j = 1; j < strokes[i].length; j++) seg(strokes[i][j - 1], strokes[i][j]); } }
+  function sync() { post("/pad", {t: "clear"}); strokes.forEach(function (st) { post("/pad", {t: "line", p: st}); }); post("/pad", {t: "text", s: noteWords}); }   // the whole note, from scratch
+  function pass() { if (cur && cur.length - sentUpTo > 0) { post("/pad", {t: "line", p: cur.slice(Math.max(0, sentUpTo - 1))}); sentUpTo = cur.length; } }   // each part starts where the last ended
+  $("#draw").addEventListener("click", function () {
+    var r, d = window.devicePixelRatio || 1;
+    body.classList.add("sketch"); r = paper.getBoundingClientRect();
+    paper.width = r.width * d; paper.height = r.height * d; ink.scale(d, d); ink.lineWidth = 3.5; ink.lineCap = ink.lineJoin = "round"; ink.strokeStyle = "#14100e";
+    words.value = noteWords; redraw();
+    tell("Opening the note…");
+    send("/pad/open", 60000).then(function (j) { if (j.on && !j.error) { post("/pad", {t: "size", r: Math.round(r.width / r.height * 1e3) / 1e3}); sync(); tell("Draw or type. The TV follows.", 3000); } });
+  });
+  paper.addEventListener("pointerdown", function (e) { if (cur) lift(); words.blur(); paper.setPointerCapture(e.pointerId); cur = [at(e)]; sentUpTo = 0; seg(cur[0], cur[0]); drawT = setInterval(pass, 40); });
+  paper.addEventListener("pointermove", function (e) { var p; if (!cur) return; p = at(e); seg(cur[cur.length - 1], p); cur.push(p); });
+  function lift() { if (!cur) return; clearInterval(drawT); pass(); strokes.push(cur); cur = null; keep(); }
+  paper.addEventListener("pointerup", lift); paper.addEventListener("pointercancel", lift);
+  $("#undo").addEventListener("click", function () { if (!strokes.length) return; strokes.pop(); keep(); redraw(); sync(); });
+  $("#wipe").addEventListener("click", function () { strokes = []; noteWords = ""; words.value = ""; keep(); redraw(); post("/pad", {t: "clear"}); });
+  $("#say-note").addEventListener("submit", function (e) { e.preventDefault(); noteWords = words.value.trim().slice(0, 140); words.blur(); keep(); post("/pad", {t: "text", s: noteWords}); });
+  $("#done").addEventListener("click", function () { words.blur(); body.classList.remove("sketch"); send("/pad/close", 15000); });
+
+  // Customise: the TV home page's own settings, changed from here (his ask: "from the app, not on the actual home page").
+  // The phone keeps the values (the TV cannot be asked for them) and sends all of them on every change; the page takes them (app/app.js take()).
+  var DEFSET = {mode: "auto", day: {h: 30, s: 0.6}, night: {h: 18, s: 0.75}, dayAt: 420, nightAt: 1140, blur: true, hide: []}, tvset = JSON.parse(JSON.stringify(DEFSET)), setT;
+  try { var ks = JSON.parse(localStorage.getItem("tvset")); if (ks && ks.day && ks.night) { tvset = ks; tvset.hide = tvset.hide || []; } } catch (e) {}
+  function hm(m) { return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+  function showSet() {
+    [].forEach.call(document.querySelectorAll("#sets [data-set]"), function (el) {
+      var k = el.dataset.set.split("."), v = k[1] ? tvset[k[0]][k[1]] : tvset[k[0]];
+      if (el.type === "range") el.value = k[1] === "s" ? Math.round(v * 100) : v;
+      else if (el.type === "time") el.value = hm(v);
+      else [].forEach.call(el.children, function (b) { b.classList.toggle("on", b.dataset.v === String(v)); });
+    });
+    $("#set-note").value = tvset.note || "";
+    [].forEach.call($("#set-apps").children, function (b) { b.classList.toggle("on", tvset.hide.indexOf(b.dataset.v) < 0); });
+  }
+  function sendSet() { try { localStorage.setItem("tvset", JSON.stringify(tvset)); } catch (e) {} clearTimeout(setT); setT = setTimeout(function () { send("/set", 15000, JSON.stringify(tvset)); }, 250); }
+  [].forEach.call(document.querySelectorAll("#dock .app"), function (a) { var b = document.createElement("button"); b.dataset.v = a.id.slice(4); b.textContent = a.getAttribute("aria-label"); $("#set-apps").appendChild(b); });
+  $("#sets").addEventListener("input", function (e) {
+    var el = e.target, k = (el.dataset.set || "").split(".");
+    if (el.type === "range") tvset[k[0]][k[1]] = k[1] === "s" ? el.value / 100 : Number(el.value);
+    else if (el.type === "time" && el.value) tvset[k[0]] = Number(el.value.slice(0, 2)) * 60 + Number(el.value.slice(3, 5));
+    else if (el.id === "set-note") tvset.note = el.value;
+    else return;
+    sendSet();
+  });
+  $("#sets").addEventListener("click", function (e) {
+    var b = e.target.closest("button"), set, i;
+    if (!b) return;
+    if (b.parentNode.id === "set-apps") { i = tvset.hide.indexOf(b.dataset.v); if (i < 0) { if (tvset.hide.length < 8) tvset.hide.push(b.dataset.v); } else tvset.hide.splice(i, 1); }
+    else { set = b.parentNode.dataset.set; tvset[set] = set === "blur" ? b.dataset.v === "true" : b.dataset.v; }
+    showSet(); sendSet();
+  });
+  $("#gear").addEventListener("click", function () { showSet(); body.classList.add("custom"); });
+  $("#set-reset").addEventListener("click", function () { tvset = JSON.parse(JSON.stringify(DEFSET)); showSet(); sendSet(); });
+  $("#set-done").addEventListener("click", function () { $("#set-note").blur(); body.classList.remove("custom"); });
+
+  // Talking: the app listens (POST /hear answers when he has finished) and shows the words as they come.
+  var mic = $("#mic"), hearing = false;
+  window.heard = function (so) { if (hearing) tell(so); };
+  mic.addEventListener("click", function () {
+    var ask = fetch("/hear", {method: "POST", headers: {"x-remote": "1"}});
+    if (hearing) return;   // a second tap: that request just told the app "done talking"
+    hearing = true; mic.classList.add("on"); tell("Listening…");
+    ask.then(function (r) { return r.json(); }).then(null, function () { return {}; }).then(function (j) {
+      hearing = false; mic.classList.remove("on");
+      if (j.error) tell(j.error, 6000); else if (!j.text) tell("Didn't catch that.", 2500); else { tell(j.text, 2500); obey(understand(j.text)); }
+    });
+  });
+
+  // a keyboard works too (the page open on the Mac)
+  var KB = {ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT", Enter: "ENTER", Backspace: "BACK", Escape: "BACK"};
+  document.addEventListener("keydown", function (e) { if (e.target.tagName === "INPUT") return; if (KB[e.key] && !e.metaKey && !e.ctrlKey) { e.preventDefault(); if (KB[e.key] === "BACK") press("BACK"); else fire(KB[e.key]); } });
+})();
+</script>
+</body>
+</html>

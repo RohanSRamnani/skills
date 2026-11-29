@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); if [ \"$branch\" = \"main\" ] || [ \"$branch\" = \"master\" ]; then echo \"ADLC: Direct edits to $branch are blocked. Use an adlc/ or feat/ branch.\"; exit 1; fi'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'if [ -f \"playwright.config.ts\" ] || [ -f \"playwright.config.js\" ]; then npx playwright test --reporter=json > .claude/test-results.json 2>&1 && echo \"✅ All Playwright tests passed\" || echo \"❌ Test failures detected — run /foundations:e2e-loop to auto-fix\"; fi'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "__ID__.tv",
+  "version": "1.0.0",
+  "vendor": "__NAME__",
+  "type": "web",
+  "main": "index.html",
+  "title": "__NAME__ TV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "requiredACG": [
+    "applications.launch"
+  ],
+  "disableBackHistoryAPI": true,
+  "noSplashOnLaunch": true,
+  "spinnerOnLaunch": false
+}

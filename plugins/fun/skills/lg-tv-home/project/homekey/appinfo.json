@@ -1,0 +1,13 @@
+{
+  "id": "__ID__.tv.homekey",
+  "version": "1.0.0",
+  "vendor": "__NAME__",
+  "type": "native",
+  "main": "start.sh",
+  "title": "__NAME__ TV Home Key",
+  "icon": "icon.png",
+  "noWindow": true,
+  "requiredACG": [
+    "applications.launch"
+  ]
+}

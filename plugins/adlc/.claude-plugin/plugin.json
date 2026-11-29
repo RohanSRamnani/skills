@@ -1,0 +1,12 @@
+{
+  "name": "adlc",
+  "version": "1.1.0",
+  "description": "Agentic Development Life Cycle — conversational planning, parallel agents, worktree management, and session analysis.",
+  "author": {
+    "name": "RohanSRamnani"
+  },
+  "components": {
+    "commands": ["commands/"],
+    "skills": ["skills/"]
+  }
+}
