@@ -12,6 +12,10 @@ My Claude Code skills, grouped into plugins.
 | `fun` | [lg-tv-home](plugins/fun/skills/lg-tv-home/SKILL.md): a custom LG TV home screen and phone remote |
 | `adlc` | [planning to merged PR with parallel agents](plugins/adlc/README.md) |
 
+## In progress
+
+Skill refining and publishing in progress :)
+
 ## lg-tv-home
 
 Swaps LG's home screen for your own, keeps LG's launcher from coming back, and adds a phone remote with voice, typing and a sketch pad that draws on the TV. No rooting. Tell Claude "set up the LG TV home screen" and it walks you through it.
