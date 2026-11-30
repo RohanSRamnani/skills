@@ -10,7 +10,7 @@
     {
       "name": "fun",
       "source": "./plugins/fun",
-      "description": "Side projects that make everyday things nicer: a custom LG TV home screen and phone remote."
+      "description": "Side projects that make everyday things nicer: your own TV home screen and phone remote, for any TV that allows it."
     },
     {
       "name": "adlc",

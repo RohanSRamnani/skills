@@ -9,23 +9,23 @@ My Claude Code skills, grouped into plugins.
 
 | Plugin | Skills |
 |---|---|
-| `fun` | [lg-tv-home](plugins/fun/skills/lg-tv-home/SKILL.md): a custom LG TV home screen and phone remote |
+| `fun` | [tv-home](plugins/fun/skills/tv-home/SKILL.md): your own TV home screen and phone remote |
 | `adlc` | [planning to merged PR with parallel agents](https://github.com/RohanSRamnani/adlc-plugin) (lives in its own repo) |
 
 ## In progress
 
 Skill refining and publishing in progress :)
 
-## lg-tv-home
+## tv-home
 
-Swaps LG's home screen for your own, keeps LG's launcher from coming back, and adds a phone remote with voice, typing and a sketch pad that draws on the TV. No rooting. Tell Claude "set up the LG TV home screen" and it walks you through it.
+Swaps your TV's home screen for your own and adds a phone remote with voice, typing and a sketch pad that draws on the TV. Claude first works out what your TV allows (LG, Google TV, Samsung, Fire TV, Roku, or it looks yours up), then builds the most it can. Tell Claude "set up my TV home screen". Fully tested on LG webOS so far.
 
 <p>
-  <img src="gallery/lg-tv-home/tv-home.jpg" width="640" alt="The TV home screen: a greeting, the time, a hand-drawn note and a dock of app logos">
-  <img src="gallery/lg-tv-home/phone-remote.png" width="200" alt="The phone remote: app strip, keyboard, pencil and mic keys, a touch pad, Back, Home and volume">
+  <img src="gallery/tv-home/tv-home.jpg" width="640" alt="The TV home screen: a greeting, the time, a hand-drawn note and a dock of app logos">
+  <img src="gallery/tv-home/phone-remote.png" width="200" alt="The phone remote: app strip, keyboard, pencil and mic keys, a touch pad, Back, Home and volume">
 </p>
 <p>
-  <img src="gallery/lg-tv-home/tv-idle.gif" width="640" alt="The idle screen: the time drifts across a warm room, then turns into a ring of standing stones">
+  <img src="gallery/tv-home/tv-idle.gif" width="640" alt="The idle screen: the time drifts across a warm room, then turns into a ring of standing stones">
 </p>
 
 ## Layout

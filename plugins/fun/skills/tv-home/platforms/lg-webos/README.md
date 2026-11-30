@@ -1,11 +1,6 @@
----
-name: lg-tv-home
-description: Replace an LG webOS TV's home screen with a custom one (greeting, app dock, clock, a note you can draw from your phone, a calm idle screen), keep LG's launcher from coming back, and add a phone remote (web page or iPhone app with voice, typing and a widget). Use when someone wants a custom LG TV home screen, an LG TV phone remote, or to get rid of LG's launcher or screen saver. No rooting needed.
----
+# Playbook: LG webOS
 
-# LG TV home screen
-
-Puts a custom home page on an LG TV and keeps it there. Pictures: `gallery/lg-tv-home/` at the root of the skills repo.
+Used by `../../SKILL.md` when the TV is an LG. Full takeover, no rooting. Paths below are relative to this folder.
 
 What gets built (all in `project/`, filled in by `setup.sh`):
 
@@ -32,7 +27,7 @@ Tested on webOS 22 (2022 models). Other webOS versions probably work; say so if 
 2. **Tools:** Node 22+ (`node -v`), the webOS CLI (`npm install -g @webos-tools/cli`), Google Chrome for the checks (`CHROME=/path` if not in /Applications). Install only with their OK.
 3. **Find the TV.** IP: TV Settings > Network > Wi-Fi > Advanced, or scan for port 3001 (`nc -z -G1 <ip> 3001`). MAC: `ping -c1 <ip>; arp -n <ip>` (the Wi-Fi MAC, used to switch it on).
 4. **Make the copy:**
-   `TV_IP=... TV_MAC=... ID=com.jane NAME=Jane [APPLE_TEAM=...] sh <skill>/setup.sh ~/lg-tv`
+   `TV_IP=... TV_MAC=... ID=com.jane NAME=Jane [APPLE_TEAM=...] sh <skill>/platforms/lg-webos/setup.sh ~/lg-tv`
    Then `cd ~/lg-tv && node tools/check.mjs && node remote/serve.mjs --check && node homekey/homekey.js --check` — all must pass.
 5. **TV settings (the person does these on the TV):**
    - **TV On With Mobile** / "Turn on via Wi-Fi" (under General > Devices; the name varies by year): on. Lets the phone switch it on.
